@@ -6,6 +6,10 @@
 //   id, name, what, hint     identity and the words the annals and panels use
 //   answers                  the pressure it answers: food, connectivity, economy or social (ideas sharing a signal compete)
 //   requires                 ideas that must be built first; an inner list means any one of them ([['canal', 'turnpike']])
+//   notBefore                the calendar year before which nobody in the valley thinks of it (decided 3 Dec, from the
+//                            valley's real history): it still needs an inventor, backers and money after that
+//   spread, news             word of it reaches each valley at its own time, up to `spread` years after notBefore
+//                            (default 12); `news` is what the annals say when it does
 //   possibleWhen             a signal that must hold for anyone to think of it at all (the canal needs canal country)
 //   ruledOut                 what the annals say, once, when the idea's time has come but the valley rules it out
 //   revive                   chance an abandoned idea gets a fresh hearing when a new era opens (default 0.25)
@@ -94,6 +98,8 @@ export const INDUSTRIAL_IDEAS = [
   },
   {
     id: 'cottonmill', answers: 'economy', name: 'Cotton mill', what: 'spins thread by water power down by the river', hint: 'Talk of the new mills in the next valley',
+    notBefore: 1776,   // water-powered cotton mills come to Lancashire valleys in the late 1770s
+    spread: 12, news: 'A carrier back from Preston tells of a mill in the next valley where the river spins cotton faster than a hundred wheels.',
     places: ['cottonmill'],
     requires: ['shuttle', 'millstone'], inventorJobs: ['miller', 'weaver', 'smith'], backers: 8, cost: 150,
     inventorBias: { trait: 'warmth', weight: 0.25, invert: true },
@@ -116,6 +122,8 @@ export const INDUSTRIAL_IDEAS = [
   },
   {
     id: 'canal', answers: 'connectivity', name: 'Canal', what: 'links the valley to the towns, bringing coal and corn by boat', hint: 'Talk of a canal cut through the next valley',
+    notBefore: 1790,   // the Lancaster and Leeds and Liverpool canals are cut through the 1790s
+    spread: 15, news: 'Talk reaches The Plough of a canal being cut through the county, and of boats that carry coal where carts cannot.',
     line: 'canal', places: ['wharf'],
     requires: ['cottonmill'], inventorJobs: ['carter', 'reeve', 'miller', 'smith'], backers: 9, cost: 260, buildDays: 10, navvies: 3,
     pressure: { base: 0.1, when: { goodsStuck: 1.4 } },
@@ -142,6 +150,8 @@ export const INDUSTRIAL_IDEAS = [
   },
   {
     id: 'steam', answers: 'economy', name: 'Steam engine', what: 'drives the cotton mill with coal instead of the river', hint: 'The mill wants more power than the river gives',
+    notBefore: 1800,   // steam reaches country mills after 1800
+    spread: 18, news: 'Word comes up the valley of mills that run on coal and fire, and never stop for a dry summer.',
     requires: [['canal', 'turnpike']], inventorJobs: ['smith', 'millhand', 'miller'], backers: 7, cost: 200, buildDays: 3,
     pressure: { base: 0.3, when: { worksRunning: 1 } },
     threatens: { weaver: 1, millhand: 0.3 },
@@ -156,6 +166,8 @@ export const INDUSTRIAL_IDEAS = [
   },
   {
     id: 'railway', answers: 'connectivity', name: 'Railway', what: 'puts Ashwood Fold an hour from Manchester', hint: 'Surveyors have been seen on the fells',
+    notBefore: 1830,   // the Liverpool and Manchester opens in 1830; Preston has its line by 1838
+    spread: 20, news: 'News from Manchester: a railway runs to Liverpool, and its carriages go faster than any horse.',
     line: 'railway', places: ['station'],
     requires: ['steam'], inventorJobs: ['reeve', 'smith', 'carter', 'miller'], backers: 10, cost: 360, buildDays: 10, navvies: 4,
     possibleWhen: 'railCountry',

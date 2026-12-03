@@ -1,7 +1,7 @@
 // Named conditions and events that build pressure for ideas (see pressure.when / pressure.on
 // in src/data/ideas.js). Adding a signal is code; using it in an idea is data.
 import { IDEAS } from '../data/ideas.js';
-import { LIVE, P, S, seasonOf } from './state.js';
+import { LIVE, P, S, calYear, seasonOf } from './state.js';
 import { effect } from './effects.js';
 import { choosePlot, lineDifficulty, settlementCentre } from './placement.js';
 import { BUILDINGS, LINES } from '../data/buildings.js';
@@ -48,5 +48,5 @@ export const SIGNAL_EVENTS = ['shelvesBare', 'granaryFull', 'cornFlattened', 'th
 
 /** Something happened: every idea that listens for it gains pressure. */
 export function raisePressure(event) {
-  for (const d of IDEAS) { const v = d.pressure && d.pressure.on && d.pressure.on[event]; if (v) S.tech[d.id].pressure += v; }
+  for (const d of IDEAS) { const t = S.tech[d.id], v = d.pressure && d.pressure.on && d.pressure.on[event]; if (v && (!d.notBefore || (t.heard && calYear() >= t.heard))) t.pressure += v; }   // no pressure for what nobody has heard of
 }

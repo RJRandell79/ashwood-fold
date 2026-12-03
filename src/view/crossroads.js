@@ -9,6 +9,7 @@ import { choose, hasRoom, optionsOf, severity } from '../sim/crossroads.js';
 import { eraName } from '../sim/effects.js';
 import { calYear, S } from '../sim/state.js';
 import { $, render } from './ui.js';
+import { V } from './vstate.js';
 import { AUTO_DAYS, beginInterlude } from '../sim/interlude.js';
 import { AGES } from '../data/ages.js';
 import { currentAge } from '../sim/state.js';
@@ -20,16 +21,34 @@ const STATUS = {
   failed: 'it came to nothing', faded: 'nobody took it up', done: 'done', 'let be': 'left to itself',
 };
 
+// Decided 30 Oct: when the village comes to a crossroads the game waits for you. A new crossroads pauses the
+// clock and brings the panel into view; once none is left open, play resumes at the speed it was.
+let seen = null, seenFor = null, pausedFrom = null;
+const speedTo = n => { const b = document.querySelector(`.speed button[data-speed="${n}"]`); if (b) b.click(); else V.speed = n; };
+function watchOpen(X) {
+  const ids = X.open.map(o => `${o.id}:${o.opened}`);
+  if (seenFor !== S) { seenFor = S; seen = new Set(ids); pausedFrom = null; return; }   // a game just loaded: nothing is new
+  const fresh = ids.filter(k => !seen.has(k)); seen = new Set(ids);
+  if (fresh.length && V.speed > 0) {
+    pausedFrom = V.speed; speedTo(0);
+    const box = document.querySelector('.crossroads'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (box) box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'nearest' });
+    requestAnimationFrame(() => { const b = document.querySelector('#xroads .nudge:not([disabled])'); if (b) b.focus({ preventScroll: true }); });
+  }
+  if (!X.open.length && pausedFrom != null) { if (V.speed === 0) speedTo(pausedFrom); pausedFrom = null; }
+}
+
 let sig = '';
 /** Draws the panel when anything in it has changed. */
 export function renderCrossroads(force) {
   const X = S.xr || { open: [], past: [], used: 0 };
-  const s = JSON.stringify([X.open, X.past.length, X.past.map(p => p.status), X.used, X.crisisUsed, S.era, S.age, S.ageEnding, Math.floor(S.tick / TPD)]);
+  watchOpen(X);
+  const s = JSON.stringify([pausedFrom, X.open, X.past.length, X.past.map(p => p.status), X.used, X.crisisUsed, S.era, S.age, S.ageEnding, Math.floor(S.tick / TPD)]);
   if (s === sig && !force) return;
   sig = s;
   const left = Math.max(0, NUDGES_PER_ERA - (X.used || 0)), era = eraName(S.era || 0).replace(/^The /, 'the ');
   $('xrNote').textContent = X.open.length
-    ? `The village is at a crossroads. You may tip the balance, or let it be: letting it be costs nothing. ${left ? `Your word may carry at ${WORDS[left] || left} more crossroads in ${era}.` : `Your word has been spent for ${era}; only a crisis will be put to you now.`}`
+    ? `The village is at a crossroads${pausedFrom != null ? ', and time stands still while you decide' : ''}. You may tip the balance, or let it be: letting it be costs nothing. ${left ? `Your word may carry at ${WORDS[left] || left} more crossroads in ${era}.` : `Your word has been spent for ${era}; only a crisis will be put to you now.`}`
     : left ? `Nothing is pressing. When a real pressure builds, the village will come to a crossroads. Your word may carry at ${WORDS[left] || left} more in ${era}.`
       : `Your word has been spent for ${era}. The village will find its own way until times change, unless a crisis comes.`;
   // what came of the latest choice, shown for a few days after it was made

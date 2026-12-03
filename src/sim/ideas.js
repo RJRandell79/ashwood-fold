@@ -14,7 +14,7 @@ import { SIGNALS } from './signals.js';
 import { noteIdea } from './crossroads.js';
 import { addDeed } from './dynasties.js';
 import { addRumour, adj, glyph, mem, op } from './social.js';
-import { LIVE, N, P, PN, S, byJob, household, isAdult, listNames, pick, rnd, techBuilt, techOn } from './state.js';
+import { LIVE, N, P, PN, S, byJob, calYear, household, isAdult, listNames, pick, rnd, techBuilt, techOn } from './state.js';
 
 const lower = d => d.name.toLowerCase();
 const REVIVE = 0.25;   // the chance an abandoned idea gets a fresh hearing when a new era opens
@@ -23,9 +23,18 @@ const REVIVE = 0.25;   // the chance an abandoned idea gets a fresh hearing when
 export function requiresMet(d) {
   return d.requires.every(r => (Array.isArray(r) ? r.some(techBuilt) : techBuilt(r)));
 }
-/** Whether anyone could think of the idea at all here and now (possibleWhen names a signal). */
+/** Whether the idea's time has come here: nobody thinks of a railway in 1760, and word of a new thing reaches
+ *  each valley at its own time (notBefore is a calendar year; `heard` the year word arrived in this one). */
+export function timely(d) { const t = S.tech[d.id]; return !d.notBefore || !!(t && t.heard && calYear() >= t.heard); }
+/** Once an idea's year has come, when word of it reaches this valley: rolled once, and told in the annals. */
+function newsOf(d, t) {
+  if (!d.notBefore || calYear() < d.notBefore) return;
+  if (t.heard == null) t.heard = d.notBefore + Math.floor(rnd() * (d.spread ?? 12));
+  if (!t.newsTold && calYear() >= t.heard) { t.newsTold = S.tick; if (d.news) log(d.news, 'event', 'tech', { tech: d.id }); }
+}
+/** Whether anyone could think of the idea at all here and now: its time has come, and the valley allows it. */
 export function possible(d) {
-  return !d.possibleWhen || !!SIGNALS[d.possibleWhen]();
+  return timely(d) && (!d.possibleWhen || !!SIGNALS[d.possibleWhen]());
 }
 /** Building one answer to a need eases the others: ideas pressed by the same signal lose most of their pressure. */
 export function easeRivals(d) {
@@ -80,6 +89,7 @@ function buildPressure() {
   const held = {};
   for (const d of IDEAS) {
     const t = S.tech[d.id];
+    newsOf(d, t);
     // decided 4 Nov: an idea the village has set its face against is gone for the age. Each new era gives it
     // one chance of a fresh hearing (`revive`), and a crossroads may raise it again (src/sim/crossroads.js)
     if (t.state === 'abandoned' && (S.era || 0) > (t.reviewedEra ?? t.abandonedEra)) {
@@ -87,7 +97,7 @@ function buildPressure() {
       if (rnd() < (d.revive ?? REVIVE)) { t.state = 'none'; t.fizzles = 1; t.pressure = 30; log(`With the new times there is talk of the ${lower(d)} again, though many said it was finished with.`, 'event', 'tech', { tech: d.id }); }
     }
     // an idea the valley itself rules out is said once, so the annals record why it never came
-    if (t.state === 'none' && d.ruledOut && !t.ruledOut && requiresMet(d) && !possible(d)) { t.ruledOut = S.tick; log(d.ruledOut, 'event', 'tech', { tech: d.id, ruledOut: 1 }); }
+    if (t.state === 'none' && d.ruledOut && !t.ruledOut && requiresMet(d) && timely(d) && !possible(d)) { t.ruledOut = S.tick; log(d.ruledOut, 'event', 'tech', { tech: d.id, ruledOut: 1 }); }
     if (t.state !== 'none' || !requiresMet(d) || !possible(d)) continue;
     let v = d.pressure.base;
     for (const [sig, extra] of Object.entries(d.pressure.when || {})) {
