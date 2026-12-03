@@ -257,3 +257,5 @@ h2.sec{font-size:22px;margin-bottom:10px}
 .placecard .toannals{white-space:nowrap;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 .paintbtn{position:absolute;right:8px;bottom:8px;font:500 13px var(--body);padding:4px 10px;border-radius:3px;border:1px solid var(--line);background:var(--panel);color:var(--ink);opacity:.88;cursor:pointer}
 .paintbtn:hover{opacity:1;border-color:var(--accent)}
+.xr-pause{display:flex;gap:.45em;align-items:center;font-size:.9rem;color:var(--muted);margin:.2rem 0 .6rem}
+.xr-pause input{accent-color:var(--accent)}

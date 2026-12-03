@@ -27,6 +27,10 @@ export const OPEN_DAYS = 10;        // how long a crossroads stays open (half a 
 export const FAVOUR_DAYS = 40;      // how long the village leans towards a favoured idea (two years)
 export const COOLDOWN_DAYS = 30;    // after closing, the same crossroads waits this long before it can open again
 export const MAX_OPEN = 2;          // pressures can compete: at most two crossroads open at once
+// Decided 30 Oct, built 3 Dec: crossroads are rare enough to matter, four to six an era, whether or not the
+// player answers them. A crisis may still open once an era beyond the count, and without waiting its turn.
+export const OPENS_PER_ERA = 5;     // crossroads that open in an era, answered or not
+export const GAP_DAYS = 60;         // at least three years between one crossroads opening and the next
 
 // The crossroads of the industrial village. Other ages have their own (src/data/ages.js).
 export const INDUSTRIAL_CROSSROADS = [

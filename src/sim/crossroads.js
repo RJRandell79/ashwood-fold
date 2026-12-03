@@ -4,7 +4,7 @@
 // follow up with what happened and why.
 //
 // State lives in S.xr: { held, open, past, era, used, crisisUsed, closedAt }.
-import { COOLDOWN_DAYS, CROSSROAD, CROSSROADS, FAVOUR_DAYS, MAX_OPEN, NUDGES_PER_ERA, OPEN_DAYS } from '../data/crossroads.js';
+import { COOLDOWN_DAYS, CROSSROAD, CROSSROADS, FAVOUR_DAYS, GAP_DAYS, MAX_OPEN, NUDGES_PER_ERA, OPENS_PER_ERA, OPEN_DAYS } from '../data/crossroads.js';
 import { IDEA } from '../data/ideas.js';
 import { TPD, YEAR_DAYS } from '../data/world.js';
 import { effect } from './effects.js';
@@ -44,13 +44,19 @@ export function severity(o) {
 /** Each night: count how long each pressure has held, open crossroads, close those whose time is up. */
 export function crossroadsDay() {
   const X = xr();
-  if ((S.era || 0) !== X.era) { X.era = S.era || 0; X.used = 0; X.crisisUsed = false; }
+  if ((S.era || 0) !== X.era) { X.era = S.era || 0; X.used = 0; X.crisisUsed = false; X.opened = 0; X.crisisOpened = false; }
   for (const o of [...X.open]) if (S.tick >= o.closes) close(o, null);
   for (const c of CROSSROADS) X.held[c.id] = SIGNALS[c.when]() ? (X.held[c.id] || 0) + 1 : 0;
   for (const c of CROSSROADS) {
     if (X.open.length >= MAX_OPEN) break;
     if ((X.held[c.id] || 0) < c.days || X.open.some(o => o.id === c.id)) continue;
     if (S.tick - (X.closedAt[c.id] ?? -1e12) < COOLDOWN_DAYS * TPD || !hasRoom(c) || !optionsOf(c).length) continue;
+    // rare enough to matter: a few an era, a while apart; a crisis may come once beyond that, and without waiting
+    const turn = (X.opened || 0) < OPENS_PER_ERA && S.tick - (X.lastOpened ?? -1e12) >= GAP_DAYS * TPD;
+    const crisis = !turn && c.crisis && !X.crisisOpened;
+    if (!turn && !crisis) continue;
+    if (turn) X.opened = (X.opened || 0) + 1; else X.crisisOpened = true;
+    X.lastOpened = S.tick;
     X.open.push({ id: c.id, opened: S.tick, closes: S.tick + OPEN_DAYS * TPD });
     log(`The village is at a crossroads: ${c.title.toLowerCase()}.`, 'nudge', null, { xr: c.id });
   }

@@ -1,5 +1,6 @@
 // Stalls and decline (decided 4 Nov): ideas can fail for good, the valley can rule an idea out, and an
 // industrial village's mill can stand idle in a slump and never reopen.
+import { SIGNALS } from '../src/sim/signals.js';
 import { describe, it, expect } from 'vitest';
 import { run } from '../harness/lib.mjs';
 import { CONDITION, INDUSTRIAL_CONDITIONS } from '../src/data/conditions.js';
@@ -24,7 +25,7 @@ describe('stalls and decline', () => {
     let ruled = 0, open = 0;
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       run(seed * 7919, { years: 0, age: 'industrial' });
-      if (possible(IDEA.railway)) open++; else ruled++;
+      if (SIGNALS[IDEA.railway.possibleWhen]()) open++; else ruled++;   // the lie of the land, whatever the year
     }
     expect(ruled).toBeGreaterThan(0);
     expect(open).toBeGreaterThan(0);
