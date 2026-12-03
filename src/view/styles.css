@@ -172,6 +172,23 @@ h2.sec{font-size:22px;margin-bottom:10px}
 .story{position:fixed;inset:0;z-index:50;background:var(--page);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .story .bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--page);border-bottom:1px solid var(--line);padding-block:max(10px,env(safe-area-inset-top,0px)) 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));z-index:2}
 .story .bar span{font-size:13px;color:var(--muted)}
+.story .bar .bargo{display:flex;gap:8px;color:inherit;font-size:inherit}
+.story .chapter,.story .bookhead{scroll-margin-top:72px}
+.story .toc{flex:1 0 100%;max-height:min(62vh,520px);overflow-y:auto;border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
+.story .toc .tocin{max-width:40rem;margin:0 auto;font-size:15px;line-height:1.35}
+.story .toc a{color:var(--ink);text-decoration:none}
+.story .toc a:hover,.story .toc a:focus-visible{color:var(--accent);text-decoration:underline}
+.story .toc ol{list-style:none;margin:0;padding:0}
+.story .toc li{padding:6px 0;border-bottom:1px solid var(--line)}
+.story .toc li b{font-family:var(--display);font-weight:400;font-size:18px;display:block}
+.story .toc li b span,.story .toc li.int span{font-family:var(--body);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.story .toc li.int{font-family:var(--display);padding-left:14px}
+.story .toc li.int span{margin:0 0 0 6px}
+.story .toc .decs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.story .toc .decs a{color:var(--muted);font-size:14px;padding:2px 0}
+.story .toc .ends,.story .toc .aps{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 8px;font-size:14px}
+.story .toc .aps{margin:10px 0 4px}
+.story .toc .ends .now{color:var(--accent)}
 .story .book{max-width:40rem;margin:0 auto;padding-block:28px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-family:var(--display);font-size:19px;line-height:1.6}
 .story .book h1{font-size:clamp(32px,6vw,46px);text-align:center;line-height:1.1}
 .story .book .sub{text-align:center;font-style:italic;color:var(--muted);margin:8px 0 22px}

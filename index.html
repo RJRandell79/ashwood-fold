@@ -87,7 +87,8 @@
 </div>
 
 <div class="story" id="story" hidden role="dialog" aria-modal="true" aria-label="The Annals of Ashwood Fold">
-  <div class="bar"><button class="btn" id="closeStory">Back to the village</button><span id="storyMeta"></span><button class="btn ghost" id="copyStory">Copy as text</button></div>
+  <div class="bar"><button class="btn" id="closeStory">Back to the village</button><span id="storyMeta"></span><span class="bargo"><button class="btn ghost" id="storyToc" aria-expanded="false" aria-controls="toc">Contents</button><button class="btn ghost" id="copyStory">Copy as text</button></span>
+    <nav class="toc" id="toc" hidden aria-label="Contents of the annals"></nav></div>
   <article class="book" id="book"></article>
 </div>
 
