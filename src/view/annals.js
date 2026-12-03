@@ -84,7 +84,7 @@ function threads(){
   const famThreads=Object.values(S.dynasties||{}).filter(r=>r.deeds.filter(d=>d.kind==='opposed').length>=2).map(r=>
     `<div class="thread"><h3>The ${familyPlural(r.name)}<span>against new things</span></h3><ol>${r.deeds.filter(d=>d.kind==='opposed').map(d=>{const e=d.n&&byN.get(d.n);return `<li><span class="ty">${d.year}</span> ${e?entryHTML(e,false):d.text+'.'}</li>`;}).join('')}</ol></div>`);
   if(!ideaThreads.length&&!famThreads.length)return '';
-  return `<section class="chapter threads"><span class="num">Appendix</span><h2>Threads of the Story</h2><p class="intro">The ideas the village fought over, and the families that stood in their way.</p>${famThreads.join('')}${ideaThreads.join('')}</section>`;
+  return `<section class="chapter threads" id="ap-threads"><span class="num">Appendix</span><h2>Threads of the Story</h2><p class="intro">The ideas the village fought over, and the families that stood in their way.</p>${famThreads.join('')}${ideaThreads.join('')}</section>`;
 }
 /** The gazetteer: every public building and workplace standing now, with its record and where the annals
  *  speak of it; the homes and fields in a line each; and the places of earlier ages that are gone. */
@@ -109,7 +109,7 @@ function gazetteer(){
     const gone=[...(h.places.gone||[]),...(h.places.ruined||[])].filter(f=>!f.home&&f.kind!=='field');
     return gone.length?`<h3>Gone by ${h.endYear}</h3><p>From ${((AGES[h.id]&&AGES[h.id].name)||'the old village').replace(/^The /,'the ')}: ${gone.map(f=>`${f.name}${f.year?`, built ${f.year}`:''}`).join('; ')}.</p>`:'';}).join('');
   if(!places.length)return '';
-  return `<section class="chapter gazetteer"><span class="num">Appendix</span><h2>A Gazetteer of Ashwood Fold</h2><p class="intro">The places of the village as they stand, and where the annals speak of them.</p>${places.map(entry).join('')}${rest.length?`<p>${rest.join(' ')}</p>`:''}${lostHTML}</section>`;
+  return `<section class="chapter gazetteer" id="ap-places"><span class="num">Appendix</span><h2>A Gazetteer of Ashwood Fold</h2><p class="intro">The places of the village as they stand, and where the annals speak of them.</p>${places.map(entry).join('')}${rest.length?`<p>${rest.join(' ')}</p>`:''}${lostHTML}</section>`;
 }
 export function castEntry(a){
   const life=a.born!=null?`born ${seasonName(a.born)}`:a.arrivedAt!=null?`came to the village ${seasonName(a.arrivedAt)}`:`aged ${Math.floor(a.dead?a.dead.age-(a.dead.t-36)/TPD/YEAR_DAYS:a.age-(S.tick-36)/TPD/YEAR_DAYS)} when this chronicle begins`;
@@ -135,15 +135,19 @@ export function buildStory(focus=null){
   if(img)html+=`<figure><img src="${img}" alt="Ashwood Fold in ${SEASONS[seasonOf()].toLowerCase()}, as it stands today"><figcaption>Ashwood Fold as it stands, ${seasonName()}</figcaption></figure>`;
   const first=y0,prologue=S.annals.filter(e=>e.c==='prologue'&&yearOf(e.t)===first);
   if(prologue.length)html+=`<p class="intro">${prologue.map(e=>e.h).join(' ')}</p><p class="orn">· · ·</p>`;
-  let prev=null,book=0;const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+  let prev=null,book=0,last=null;const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+  const toc=[];let cur=null;
   for(let y=Math.min(y0,1);y<=y1;y++){
     const rec=S.years[y],era=rec&&rec.era!=null?rec.era:(prev?prev.era:0),age=(rec&&rec.age)||(prev?prev.age:S.age);
-    if(!prev||era!==prev.era||age!==prev.age){prev={era,age};html+=`<div class="bookhead"><span class="num">Book ${roman[book++]||book}</span><h2>${eraName(era,age)}</h2></div>`;}
+    if(!prev||era!==prev.era||age!==prev.age){prev={era,age};const num=roman[book++]||book;cur={id:'b'+book,num,label:eraName(era,age),decades:[],from:yearName(y)};toc.push(cur);html+=`<div class="bookhead" id="${cur.id}"><span class="num">Book ${num}</span><h2>${cur.label}</h2></div>`;}
     const all=S.annals.filter(e=>yearOf(e.t)===y&&!(e.c==='prologue'&&y===first));
     const between=all.filter(e=>e.c==='interlude'),ents=all.filter(e=>e.c!=='interlude');
     if(ents.length||S.years[y]){
     const lead=leadOf(ents);
-    html+=`<section class="chapter"><span class="num">${yearName(y)}</span><h2>${yearTitle(y,ents)}</h2><p class="intro">${yearIntro(y)}</p>${lead?`<p class="lead">${entryHTML(lead)}</p>`:''}`;
+    const cal=yearName(y),dec=Math.floor(cal/10)*10;
+    if(!cur.decades.some(d=>d.dec===dec))cur.decades.push({dec,id:'y'+y});
+    if(ents.length>=3||!last)last={y};
+    html+=`<section class="chapter" id="y${y}"><span class="num">${cal}</span><h2>${yearTitle(y,ents)}</h2><p class="intro">${yearIntro(y)}</p>${lead?`<p class="lead">${entryHTML(lead)}</p>`:''}`;
     for(let s=0;s<4;s++){
       const capN={friend:1,fight:2,feud:2,rumour:2,crime:3,court:3,politics:3,letter:1,departure:3},seen={};
       const se=ents.filter(e=>e!==lead&&seasonOf(e.t)===s&&!(e.c==='season'&&e.season===0)&&!/Now for the money|talks .* round to/.test(e.h)).filter(e=>{const c=capN[e.c];if(!c||e.n===focus)return true;seen[e.c]=(seen[e.c]||0)+1;return seen[e.c]<=c;});
@@ -153,19 +157,37 @@ export function buildStory(focus=null){
     html+=`</section>`;
     }
     // the centuries between two ages: one chapter of their own
-    if(between.length){const nx=S.years[y+1];html+=`<section class="chapter interlude"><span class="num">${yearName(y)}–${nx&&nx.cal?nx.cal:''}</span><h2>${interludeTitle(rec&&rec.age)}</h2>${between.map(e=>`<p>${entryHTML(e)}</p>`).join('')}</section><p class="orn">· · ·</p>`;}
+    if(between.length){const nx=S.years[y+1];toc.push({id:'i'+y,interlude:true,label:interludeTitle(rec&&rec.age),span:`${yearName(y)}–${nx&&nx.cal?nx.cal:''}`});html+=`<section class="chapter interlude" id="i${y}"><span class="num">${yearName(y)}–${nx&&nx.cal?nx.cal:''}</span><h2>${interludeTitle(rec&&rec.age)}</h2>${between.map(e=>`<p>${entryHTML(e)}</p>`).join('')}</section><p class="orn">· · ·</p>`;}
   }
   const cast=[...S.agents].sort((a,b)=>(a.born??-1e9)-(b.born??-1e9)||b.age-a.age);
   const fams=familyCards();
   html+=threads();
   html+=gazetteer();
-  html+=`<section class="chapter"><span class="num">Appendix</span><h2>The Arms of the Families</h2><div class="armorial">${fams.map(({k,live,members})=>{const ar=armsOf(k);return `<div>${armsSVG(ar,96,'Arms of the '+familyPlural(k))}<b>${familyPlural(k)}</b><span>“${ar.motto}”</span><i>${blazon(ar)}</i><i>${live.length?`${live.length} living, ${members.length-live.length} departed`:'The line has ended'}</i></div>`;}).join('')}</div></section>`;
-  html+=`<section class="chapter"><span class="num">Appendix</span><h2>The Folk of Ashwood Fold</h2><div class="cast">${cast.map(castEntry).join('')}</div></section><p class="orn">· · ·</p>`;
+  html+=`<section class="chapter" id="ap-arms"><span class="num">Appendix</span><h2>The Arms of the Families</h2><div class="armorial">${fams.map(({k,live,members})=>{const ar=armsOf(k);return `<div>${armsSVG(ar,96,'Arms of the '+familyPlural(k))}<b>${familyPlural(k)}</b><span>“${ar.motto}”</span><i>${blazon(ar)}</i><i>${live.length?`${live.length} living, ${members.length-live.length} departed`:'The line has ended'}</i></div>`;}).join('')}</div></section>`;
+  html+=`<section class="chapter" id="ap-folk"><span class="num">Appendix</span><h2>The Folk of Ashwood Fold</h2><div class="cast">${cast.map(castEntry).join('')}</div></section><p class="orn">· · ·</p>`;
   $('book').innerHTML=html;
   $('storyMeta').textContent=`${S.annals.length} entries · ${S.agents.length} lives`;
+  $('toc').innerHTML=tocHTML(toc,last);
+  return last;
+}
+/** The contents strip: every book with its decades, the interludes between ages, and the appendices. */
+export function tocHTML(toc,last){
+  const go=(id,t,cls='')=>`<a href="#${id}" data-go="${id}"${cls?` class="${cls}"`:''}>${t}</a>`;
+  const rows=toc.map(b=>b.interlude
+    ?`<li class="int">${go(b.id,`<i>${b.label}</i> <span>${b.span}</span>`)}</li>`
+    :`<li><b>${go(b.id,`<span>Book ${b.num}</span> ${b.label}`)}</b>${b.decades.length>1?`<span class="decs">${b.decades.map(d=>go(d.id,d.dec+'s')).join('')}</span>`:''}</li>`).join('');
+  return `<div class="tocin"><p class="ends">${go('top','The beginning')}${last?go('y'+last.y,'The latest year','now'):''}</p><ol>${rows}</ol>`+
+    `<p class="aps">${go('ap-threads','Threads')}${go('ap-places','Gazetteer')}${go('ap-arms','Arms')}${go('ap-folk','Folk')}</p></div>`;
 }
 export let storySpeed=1;
-function openStory(focus=null){buildStory(focus);$('story').hidden=false;$('story').scrollTop=0;document.body.style.overflow='hidden';storySpeed=V.speed;V.speed=0;$('closeStory').focus();}
+// The book opens at the latest year worth reading (this year, or last year if this one has barely begun);
+// each chapter still reads forwards, and the contents strip goes back to any book or decade.
+function openStory(focus=null){const last=buildStory(focus);showToc(false);$('story').hidden=false;$('story').scrollTop=0;document.body.style.overflow='hidden';storySpeed=V.speed;V.speed=0;
+  if(focus==null&&last)goTo('y'+last.y,'auto');$('closeStory').focus({preventScroll:true});}
+function goTo(id,behavior='smooth'){if(id==='top'){$('story').scrollTo({top:0,behavior});return;}const t=document.getElementById(id);if(t)t.scrollIntoView({behavior,block:'start'});}
+function showToc(on){$('toc').hidden=!on;$('storyToc').setAttribute('aria-expanded',on?'true':'false');}
+$('storyToc').onclick=()=>showToc($('toc').hidden);
+$('toc').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();showToc(false);goTo(a.dataset.go,'auto');});
 $('openStory').onclick=()=>openStory();
 // "The annals tell why" on a card in the valley: open the book at the entry that answers it
 document.addEventListener('click',e=>{const a=e.target.closest('.toannals');if(!a)return;e.preventDefault();
@@ -177,7 +199,7 @@ $('closeStory').onclick=closeStory;
 document.addEventListener('click',e=>{const b=e.target.closest('.show');if(!b)return;e.preventDefault();
   if(!$('story').hidden)closeStory();
   if(flyTo(b.dataset.place)){cv3.scrollIntoView({behavior:'smooth',block:'center'});if(b.dataset.place!=='crossing')showPlace(b.dataset.place);}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('story').hidden)closeStory();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('story').hidden)return;if(!$('toc').hidden){showToc(false);$('storyToc').focus();}else closeStory();});
 $('copyStory').onclick=()=>{
   const book=$('book').cloneNode(true);book.querySelectorAll('figure').forEach(f=>f.remove());
   const text=[...book.querySelectorAll('h1,.sub,h2,.num,h3,p,.cast div')].map(el=>el.matches('h1,h2')?'\n'+el.textContent.toUpperCase():el.matches('h3')?'\n'+el.textContent:el.textContent).join('\n');
