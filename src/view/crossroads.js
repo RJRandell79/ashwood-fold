@@ -24,12 +24,19 @@ const STATUS = {
 // Decided 30 Oct: when the village comes to a crossroads the game waits for you. A new crossroads pauses the
 // clock and brings the panel into view; once none is left open, play resumes at the speed it was.
 let seen = null, seenFor = null, pausedFrom = null;
+// the pause can be turned off (decided 30 Oct), remembered on this device
+const pauseBox = document.getElementById('xrPause');
+if (pauseBox) {
+  try { pauseBox.checked = localStorage.getItem('af-xr-pause') !== '0'; } catch (e) {}
+  pauseBox.addEventListener('change', () => { try { localStorage.setItem('af-xr-pause', pauseBox.checked ? '1' : '0'); } catch (e) {} });
+}
+const pauses = () => !pauseBox || pauseBox.checked;
 const speedTo = n => { const b = document.querySelector(`.speed button[data-speed="${n}"]`); if (b) b.click(); else V.speed = n; };
 function watchOpen(X) {
   const ids = X.open.map(o => `${o.id}:${o.opened}`);
   if (seenFor !== S) { seenFor = S; seen = new Set(ids); pausedFrom = null; return; }   // a game just loaded: nothing is new
   const fresh = ids.filter(k => !seen.has(k)); seen = new Set(ids);
-  if (fresh.length && V.speed > 0) {
+  if (fresh.length && V.speed > 0 && pauses()) {
     pausedFrom = V.speed; speedTo(0);
     const box = document.querySelector('.crossroads'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (box) box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'nearest' });
