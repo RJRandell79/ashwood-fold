@@ -4,6 +4,7 @@ import { raisePressure } from './signals.js';
 import { setVia, wear } from './paths.js';
 import { FARM, SPEED, TPD } from '../data/world.js';
 import { bringCase, campaignRound } from './civic.js';
+import { useVisit } from './use.js';
 import { log } from './log.js';
 import { addRumour, adj, avoid, glyph, interact, mem, op, pull, worstFoe } from './social.js';
 import { byJob, dayOf, fairOn, hourOf, household, isAdult, isKin, isSunday, listNames, LIVE, N, P, pantryOf, PN, pick, pointIn, rnd, S, seasonOf, stage, takePantry } from './state.js';
@@ -18,6 +19,7 @@ export function gatherPull(a,g){
     return .55+aff/100*.6+a.tr.warmth*.2+(kin?.6:0);
   }
   if(g.type==='election'){if(a.age<18)return null;return S.election&&S.election.cands.includes(a.id)?5:.5+a.tr.gossip*.2+a.tr.diligence*.1;}
+  if(g.type==='feast'){if(a.age<14)return null;return .45+a.tr.warmth*.35+a.lonely*.3;}
   if(g.type==='court'){if(g.cases.some(c=>c.accused===a.id||c.accuser===a.id)||g.jurors.includes(a.id))return 5;if(a.age<12)return null;return .2+a.tr.gossip*.4;}
   const d=S.agents[g.who],aff=op(a,d),kin=isKin(a,d)||a.spouse===d.id||a.home===d.home;
   if(aff<-20&&!kin)return null;
@@ -34,10 +36,11 @@ export function plan(a){
     if(pan<1&&(isAdult(a)?a.coins>=1:(a.age>=6&&purseOf(a)>=1))&&S.stores.bread>=1&&h>=6&&h<20)add('buy','bakery',a.hunger*1.45+.03);
     if(isAdult(a)&&a.home!=='tavern'&&a.coins>=2&&S.stores.bread>=1&&h>=11&&h<23)add('meal','tavern',a.hunger*1.25+a.tr.warmth*.1-avoid(a,'tavern'));
     if(a.hunger>.72&&a.coins<1&&purseOf(a)<1&&pan<1&&S.stores.bread>=1&&h>=5)add('steal','bakery',a.hunger*(1.25-a.tr.scruple)+.1);
-    if(st==='adult'&&a.work&&P[a.work]){ // no work until the workplace exists (a carter before there is a market)
+    const wp=a.post&&P[a.post]?a.post:a.work; // today's post (src/sim/use.js), else the trade's own place
+    if(st==='adult'&&wp&&P[wp]){ // no work until the workplace exists (a carter before there is a market)
       const workH=a.job==='innkeeper'?(h>=10&&h<23):(h>=7&&h<18);
       const elder=Math.max(0,a.age-62)*.02;
-      add('work',a.work,(workH?.55:-.9)+a.tr.diligence*.45+(a.coins<3?.3:0)-a.tired*.45-(sun&&a.job!=='innkeeper'?.5:0)-avoid(a,a.work)*.5-elder-(winter&&!P[a.work].indoor?.15:0));
+      add('work',wp,(workH?.55:-.9)+a.tr.diligence*.45+(a.coins<3?.3:0)-a.tired*.45-(sun&&a.job!=='innkeeper'&&a.job!=='tollkeeper'?.5:0)-avoid(a,wp)*.5-elder-(winter&&!P[wp].indoor?.15:0));
     }
     if(st==='child'){
       const day=h>=8&&h<19;
@@ -100,7 +103,7 @@ export function perform(a){
     if((day&&a.tired<.08)||(h>=9.5&&h<21&&a.tired<.4)||a.hunger>.97)a.act.left=0;
     return;
   }
-  if(t==='work'){produce(a);if((a.job!=='innkeeper'&&h>=19)||(S.storm>0&&!(P[a.work]&&P[a.work].indoor)))a.act.left=0;}
+  if(t==='work'){produce(a);if((a.job!=='innkeeper'&&h>=19)||(S.storm>0&&!(P[a.act.place]&&P[a.act.place].indoor)))a.act.left=0;}
   if(SOCIAL_ACTS.includes(t))a.lonely=Math.max(0,a.lonely-.016);
   a.act.left--;
 }
@@ -129,7 +132,7 @@ export function produce(a){
   }
 }
 export function onArrive(a){
-  const t=a.act.type;
+  const t=a.act.type;useVisit(a);
   if(t==='eat'){if(takePantry(a))a.hunger=Math.max(0,a.hunger-.6);else a.act.left=0;}
   else if(t==='buy'){
     const hs=household(a.home).length,payer=a.coins>=1?a:household(a.home).filter(isAdult).sort((x,y)=>y.coins-x.coins)[0]||a;

@@ -21,7 +21,8 @@
 //   pressure.when            { signal: extra }  daily extra while a signal holds (see sim/signals.js)
 //   pressure.on              { event: amount }  one-off boosts when an event happens (see SIGNAL_EVENTS)
 //   threatens                { job: weight }  how much it threatens a trade's living (opposition, sabotage)
-//   effects                  { effect: { set | mul | adopterSet, while } }  see EFFECT_BASE below
+//   effects                  { effect: { set | mul | adopterSet, while, manned } }  see EFFECT_BASE below;
+//                            `manned: building` = only while someone works that building (src/sim/use.js)
 //   adoption                 bought one by one by a trade (the flying shuttle)
 //   hires                    a works that takes on hands
 //   resentedBy               { job: daily opinion change towards the owner }
@@ -257,7 +258,7 @@ export const MEDIEVAL_IDEAS = [
     requires: [], inventorJobs: ['miller', 'labourer', 'smith', 'farmer'], backers: 6, cost: 45, buildDays: 3,
     pressure: { base: 0.04, when: { flourShort: 3 }, on: { shelvesBare: 25 } },
     threatens: { miller: 0.5 },
-    effects: { grindRate: { mul: 1.4 } },
+    effects: { grindRate: { mul: 1.4, manned: 'windmill' } },
     builtLines: ['Sails turn on the hill above the village. The lord\'s miller does not like it.'],
     emblem: 'millwheel',
   },
@@ -294,7 +295,7 @@ export const MEDIEVAL_IDEAS = [
     requires: ['charter'], inventorJobs: ['miller', 'weaver', 'smith'], backers: 6, cost: 110, buildDays: 5,
     pressure: { base: 0.09, when: { hasWeavers: 0.3, weaversPoor: 1.2 } },
     threatens: { labourer: 0.4 },
-    effects: { weaverWage: { mul: 1.5 } },
+    effects: { weaverWage: { mul: 1.5, manned: 'fulling' } },
     builtLines: ['The great hammers of the fulling mill can be heard from the Green.'],
     opensEra: 2,
     emblem: 'millwheel',
