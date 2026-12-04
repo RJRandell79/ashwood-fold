@@ -30,7 +30,8 @@ export function judge(def, r) {
     out.share = r.exp ? r.got / r.exp : null;
     out.days = r.wd ? r.wdOn / r.wd : null;
     const top = Object.entries(r.off).sort((a, b) => b[1] - a[1])[0];
-    if (!r.exp && total) { out.status = 'accounted'; out.why.push(top[0]); }
+    // barely manned all year (under five working days): judged by why it stood unworked, not by a share of a day or two
+    if ((!r.exp || r.wd < 5) && top) { out.status = 'accounted'; out.why.push(top[0]); }
     else if (r.wd && out.days < WORKED_DAYS) { out.status = 'fail'; out.why.push(`worked on ${Math.round(out.days * 100)}% of its working days`); }
     else if (top && top[1] > total / 2) out.why.push(`${top[0]} ${Math.round(100 * top[1] / total)}%`);
   }

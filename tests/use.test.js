@@ -24,6 +24,7 @@ describe('every building has a purpose and shows it is used (decided 3 Dec)', ()
     expect(judge('school', rec({ v: {}, noWho: 15 })).status).toBe('accounted');
     expect(judge('guildhall', rec({ g: { feast: 4 } })).status).toBe('used');
     expect(judge('forge', rec({ days: 4 })).status).toBe('new');
+    expect(judge('market', rec({ wd: 2, wdOn: 0, off: { unmanned: 800 } })).status).toBe('accounted');   // manned a day or two all year
   });
 
   it('a village records who works each place and who comes to it', () => {

@@ -59,6 +59,7 @@ function rollYear() {
 }
 const canWork = (a, p) => purposeOf(p).staff.jobs.includes(a.job);
 const tooOld = a => a.age >= 62;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const OLD = 66;   // everyone at a place this old: it takes on help
 
 /** Each midnight: posts for the day, recruiting, idle notices and the guild's feasts. */
@@ -95,12 +96,18 @@ export function staffDay() {
     u.manned = n > 0;
     u.why = offReason(p);   // works idle, shut or wrecked: decided at midnight, so kept for the day's ticks
     if (n > 0) takeHelp(p, workers.filter(a => a.post === p.id));
-    if (!on || n > 0) { if (u.told && n > 0) { const who = workers.filter(a => a.post === p.id); log(`${PN(p.id)} is worked again: ${who.map(N).slice(0, 2).join(' and ')}${who.length > 2 ? ' and others' : ''} ${who.length > 1 ? 'are' : 'is'} at work there.`, 'event', null, { place: p.id }); } u.since = 0; u.told = false; continue; }
+    const pur = purposeOf(p), office = pur.staff.jobs.includes('reeve');   // the reeve's hall waits for the vote
+    if (!on || n > 0) {
+      // worked again after a real spell of idleness (a season or more), not a day's gap
+      if (u.told && n > 0 && S.tick - u.since >= TPD * SEASON_DAYS) { const who = workers.filter(a => a.post === p.id); log(`${cap(PN(p.id))} is worked again: ${who.map(N).slice(0, 2).join(' and ')}${who.length > 2 ? ' and others' : ''} ${who.length > 1 ? 'are' : 'is'} at work there.`, 'event', null, { place: p.id }); }
+      u.since = 0; u.told = false; continue;
+    }
     if (!u.since) u.since = S.tick;
-    const pur = purposeOf(p);
-    if (!u.told && S.tick - u.since >= TPD) {
+    if (!u.told && !office && S.tick - u.since >= TPD) {
       u.told = true;
-      log(typeof pur.staff.want === 'string' ? `${PN(p.id)} stands idle: there are no hands to be had.` : pur.recruit ? `${PN(p.id)} stands idle: there is nobody to work it.` : `${PN(p.id)} stands idle: nobody in the village follows the trade.`, 'event', 'work', { place: p.id });
+      // the first time a place stands idle is a story for the annals; after that, the running chronicle
+      log(typeof pur.staff.want === 'string' ? `${cap(PN(p.id))} stands idle: there are no hands to be had.` : pur.recruit ? `${cap(PN(p.id))} stands idle: there is nobody to work it.` : `${cap(PN(p.id))} stands idle: nobody in the village follows the trade.`, 'event', u.idleBefore ? null : 'work', { place: p.id });
+      u.idleBefore = true;
     }
     if (pur.recruit && S.tick - u.since >= TPD && !(S.cool['recruit-' + p.id] > S.tick)) recruit(p, u);
   }
@@ -116,9 +123,10 @@ export function staffDay() {
  *  that someone in a loose trade (the old smith takes on an apprentice; the miller's son joins him at the mill). */
 function takeHelp(p, hands) {
   if (!hands.length || !hands.every(a => a.age >= OLD) || S.cool['help-' + p.id] > S.tick) return;
-  if (rnd() > 0.3) return;
+  if (hands.some(a => a.job === 'reeve') || rnd() > 0.3) return;
   S.cool['help-' + p.id] = S.tick + TPD * YEAR_DAYS;
   const old = hands.sort((x, y) => y.age - x.age)[0], job = old.job;
+  if (job === 'reeve') return;   // an office, not a trade: the vote decides who holds it
   const thin = LIVE.filter(b => b.work === 'fields').length < 4;
   const free = a => isAdult(a) && a.age < 40 && a.job !== job && !['reeve', 'innkeeper', 'baker', 'miller', 'smith', 'herbalist'].includes(a.job) && !(thin && a.work === 'fields') && S.tick - (a.switched || -1e9) > TPD * YEAR_DAYS;
   const kin = a => a.parents.includes(old.id) || old.parents.some(i => a.parents.includes(i)) || a.parents.some(i => S.agents[i] && S.agents[i].parents.includes(old.id)) || a.home === old.home;
