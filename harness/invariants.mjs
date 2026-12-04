@@ -31,6 +31,15 @@ export function checkInvariants(S) {
     else if (S.tech[s.idea].state === 'built') bad.push(`stakes left standing for the built ${s.idea}`);
     if (Object.values(S.places || {}).some(p => p.x < s.x + s.w && s.x < p.x + p.w && p.y < s.y + s.h && s.y < p.y + p.h)) bad.push(`stakes for ${s.idea} lie under a building`);
   }
+  // use records: every hand is a real person and every record a standing place
+  for (const [id, u] of Object.entries(S.use || {})) {
+    if (!S.places[id]) { bad.push(`use record for missing place ${id}`); continue; }
+    for (const r of [u.cur, u.last]) if (r) {
+      for (const i of Object.keys(r.hands)) if (!(+i >= 0 && +i < n)) bad.push(`${id} was worked by unknown person ${i}`);
+      if (r.got > r.exp) bad.push(`${id} worked more often than it was open`);
+    }
+  }
+  for (const a of S.agents) if (!a.dead && a.post && !S.places[a.post]) bad.push(`${a.name} is posted to missing place ${a.post}`);
   for (const l of (S.history && S.history.landmarks) || []) if (l.to === S.age && !(l.n > 0)) bad.push(`${l.name} has no annals entry`);
   // Places: every one on dry land, inside the valley, clear of every other place and of the lines.
   if (S.places && S.valley) {

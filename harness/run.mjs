@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { run, TICKS_PER_YEAR } from './lib.mjs';
 import { checkInvariants } from './invariants.mjs';
+import { watcher } from './use.mjs';
 import { TPD } from '../src/data/world.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -15,7 +16,9 @@ let broken = 0;
 for (const seed of seeds) {
   const problems = [];
   const t0 = performance.now();
-  const S = run(seed, { years, onYear: (s, y) => { for (const p of checkInvariants(s)) problems.push(`year ${y}: ${p}`); } });
+  const use = watcher(seed);   // the use audit is a requirement: a building not used to its purpose breaks the run
+  const S = run(seed, { years, onYear: (s, y) => { for (const p of checkInvariants(s)) problems.push(`year ${y}: ${p}`); use.onYear(s); } });
+  for (const f of use.fails) problems.push(`use: ${f.age} ${f.name} year ${f.year}: ${f.why}`);
   const ms = performance.now() - t0;
   const an = S.annals, count = c => an.filter(e => e.c === c).length;
   const deaths = {};
@@ -39,6 +42,8 @@ for (const seed of seeds) {
   console.log(`  ideas    built ${built.join(' ') || 'none'} · ${row.fizzled} fizzled`);
   console.log(`  civic    ${row.elections} elections · ${row.trials} trials (${row.guilty} guilty)`);
   console.log(`  eras     ${row.eras.join(' ') || 'none'}`);
+  const st = s => use.rows.filter(x => x.status === s).length;
+  console.log(`  use      ${use.rows.length} building-years: ${st('used')} used, ${st('accounted')} accounted for (${[...new Set(use.rows.filter(x => x.status === 'accounted').map(x => x.why))].join(', ') || 'none'}), ${st('dip')} dips, ${st('fail')} failed`);
   if (problems.length) console.log(`  PROBLEMS ${problems.length}:\n    ${problems.slice(0, 10).join('\n    ')}`);
 }
 const json = arg('--json', null);
