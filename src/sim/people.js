@@ -10,6 +10,7 @@ import { log } from './log.js';
 import { makeAgent } from './setup.js';
 import { buildCottage, cottagesLeft } from './placement.js';
 import { setVia } from './paths.js';
+import { useGather } from './use.js';
 import { adj, mem, op } from './social.js';
 import { entryPoint, byJob, childrenOf, clamp, dayStart, household, isAdult, isKin, listNames, LIVE, N, P, pick, PN, pointIn, refreshLive, rnd, S, seasonOf, surname, yearOf } from './state.js';
 
@@ -82,6 +83,13 @@ export function succeed(dead){
     log(`${N(heir)} takes on ${PN(JOBS[job])} after ${N(dead)}.`,'event','work',{ids:[heir.id],place:JOBS[job]});}
   else{S.vacant.push({job,since:S.tick});log(`With ${N(dead)} gone, nobody in the village can take on ${PN(JOBS[job])}.`,'bad','work');}
 }
+/** At the guild's feast, those at odds sit at the same board and the quarrel cools (the guild's purpose). */
+function feastEnds(g,came){
+  let worst=null,low=-30;
+  for(const x of came)for(const y of came){if(x.id>=y.id)continue;const o=Math.min(op(x,y),op(y,x));if(o<0){adj(x,y,6);adj(y,x,6);}if(o<low){low=o;worst=[x,y];}}
+  if(worst&&!S.cool['feast-'+worst[0].id+'-'+worst[1].id]){S.cool['feast-'+worst[0].id+'-'+worst[1].id]=S.tick+TPD*YEAR_DAYS*3;
+    log(pick([`At the guild feast ${N(worst[0])} and ${N(worst[1])} sit at the same board, and for one evening the quarrel between them is put aside.`,`${N(worst[0])} and ${N(worst[1])}, who have not had a civil word for each other in months, drink from the same cup at the guild feast.`]),'good','friend',{ids:[worst[0].id,worst[1].id],place:g.place});}
+}
 export function arrive(job,reason){
   if(LIVE.length>=MAXPOP)return null;
   const sex=rnd()<.5?'f':'m',name=nameBaby(sex,pick(SURNAMES));
@@ -150,6 +158,8 @@ export function lifeDay(){
 export function gatherTick(){
   for(const g of [...S.gathers]){
     if(S.tick===g.start){
+      useGather(g);
+      if(g.type==='feast'){log(`The guild keeps its feast at ${PN(g.place)}.`,'event');for(const a of LIVE)if(!(a.act.type==='sleep'&&a.arrived)&&a.act.type!=='gather')plan(a);continue;}
       if(g.type==='wedding'){const [x,y]=g.ids.map(i=>S.agents[i]);if(x.dead||y.dead){S.gathers.splice(S.gathers.indexOf(g),1);continue;}log(`The chapel bell rings for ${N(x)} and ${N(y)}.`,'good');}
       else if(g.type==='funeral')log(`The chapel bell tolls for ${N(S.agents[g.who])}.`,'life');
       else if(g.type==='court')log('The court is in session at the Moot Hall.','event');
@@ -172,6 +182,7 @@ export function gatherTick(){
           const crowd=came.length>LIVE.length*.6?'most of the village':came.length>3?`${came.length} people`:'only a handful',church=PN('chapel'),stay=away.length?` ${listNames(away)} stayed away.`:'';
           log(pick([`${N(x)} and ${N(y)} were married at ${church}, with ${crowd} looking on.${stay} They will live at ${PN(home)}.`,`${N(x)} wed ${N(y)} at ${church}.${came.length>LIVE.length*.6?' The whole village turned out.':` ${came.length} came to see it.`}${stay} They set up house at ${PN(home)}.`,`A wedding at ${church}: ${N(x)} and ${N(y)}, before ${crowd}.${stay} Home for them now is ${PN(home)}.`,`${N(x)} and ${N(y)} are wed at ${church}, with ${crowd} there.${stay} They will live at ${PN(home)}.`]),'good','wedding',{ids:[x.id,y.id],place:'chapel'});
         }
+      }else if(g.type==='feast'){feastEnds(g,came);
       }else if(g.type==='election'){tallyElection();
       }else if(g.type==='court'){const js=g.jurors.map(i=>S.agents[i]).filter(j=>!j.dead);for(const c of g.cases)decideCase(c,js);
       }else{

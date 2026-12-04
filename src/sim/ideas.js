@@ -268,7 +268,7 @@ function sabotageNight() {
   for (const d of IDEAS) {
     if (!d.sabotage) continue;
     const id = d.id;
-    if (!techOn(id) || rnd() > .5) continue;
+    if (!techOn(id) || !P[d.sabotage.place] || rnd() > .5) continue;
     const t = S.tech[id], inv = S.agents[t.inventor]; if (!inv || inv.dead) continue;
     if (S.tick - (t.lastWreck || -1e9) < TPD * SEASON_DAYS * (1 + (t.wrecks || 0))) continue;
     const angry = LIVE.filter(a => isAdult(a) && a !== inv && op(a, inv) < -50 && a.tr.scruple < .65 && a.tr.temper > .4 && (threatOf(a, id) > 0 || op(a, inv) < -70) && !(a.banned > S.tick));

@@ -22,32 +22,54 @@
 //     maxSlope, maxFlood hard limits (defaults 0.35 and 0.15)
 //   founding           order in which the first village is laid out (lower first); absent = built later
 //   hue                household colour for a founding home
+//   purpose            what it is for, and how the simulation shows it is used (decided 3 Dec: a fundamental rule).
+//                      Every building that is not a home or a ruin has one; the use audit checks it (harness/use.mjs).
+//     what               a plain phrase for the place card
+//     staff              worked by these trades on working days: { jobs, want, hours, seasons, sundays }
+//                          want: people it expects (a number, { season: n }, or an effect name); default 1
+//                          hours: working hours (default [7, 18]); seasons: when it is worked (default all)
+//     visits             { acts, perYear, who }  the visits that count as use, and how many a year it expects in a
+//                          village of 20 (more or fewer with its size); who: 'pupils' = only while there are any
+//     gathers, perYear   the gatherings held there, and how many a year it expects
+//     recruit            { job, from, whileWage }  when nobody works it, someone from these trades takes it on (or a
+//                          newcomer comes); whileWage { effect, min }: only while the trade still pays that much
 //   legacy             what the valley does with it as time passes:
 //                        replaceable  pulled down and replaced (cottages, fields)
 //                        adaptable    rebuilt or put to new use on the same site (inn, mill, hall)
 //                        enduring     kept as a landmark, and later a ruin or protected site (green, chapel, cross)
 export const BUILDINGS = {
-  square:   { name: 'the Green', legacy: 'enduring', w: 8, h: 6, indoor: false, kind: 'open', archetype: 'green', features: ['well'],
+  square:   { name: 'the Green', purpose: { what: 'where the village meets, talks and plays', visits: { acts: ['social', 'play', 'fair', 'stroll'], perYear: 40 } },
+              legacy: 'enduring', w: 8, h: 6, indoor: false, kind: 'open', archetype: 'green', features: ['well'],
               place: { centre: 4, flat: 3, dry: 2 }, founding: 1 },
-  chapel:   { name: 'the Chapel', legacy: 'enduring', w: 4, h: 4, indoor: true, kind: 'sacred', archetype: 'sacred', features: ['spire'],
+  chapel:   { name: 'the Chapel', purpose: { what: 'Sunday worship, weddings and burials', visits: { acts: ['chapel', 'gather'], perYear: 8 } },
+              legacy: 'enduring', w: 4, h: 4, indoor: true, kind: 'sacred', archetype: 'sacred', features: ['spire'],
               place: { centre: 3, flat: 2, dry: 2, near: { square: 2 } }, founding: 2 },
-  tavern:   { name: 'The Plough', legacy: 'adaptable', w: 6, h: 4, indoor: true, kind: 'civic', archetype: 'long', features: ['sign', 'chimney'],
+  tavern:   { name: 'The Plough', purpose: { what: 'ale, a hot meal and company', staff: { jobs: ['innkeeper'], hours: [10, 23], sundays: true }, visits: { acts: ['meal', 'social'], perYear: 40 } },
+              legacy: 'adaptable', w: 6, h: 4, indoor: true, kind: 'civic', archetype: 'long', features: ['sign', 'chimney'],
               place: { centre: 3, near: { square: 3 }, road: 1 }, founding: 3 },
-  market:   { name: 'the Market Cross', legacy: 'enduring', w: 6, h: 3, indoor: false, kind: 'open', archetype: 'market', features: ['cross', 'stalls'],
+  market:   { name: 'the Market Cross', purpose: { what: 'where goods come and go by cart', staff: { jobs: ['carter', 'pedlar'] }, recruit: { job: 'pedlar', from: ['labourer', 'farmhand'] } },
+              legacy: 'enduring', w: 6, h: 3, indoor: false, kind: 'open', archetype: 'market', features: ['cross', 'stalls'],
               place: { centre: 3, near: { square: 3 }, road: 1 }, founding: 4 },
-  hall:     { name: 'the Moot Hall', legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'civic', archetype: 'civic',
+  hall:     { name: 'the Moot Hall', purpose: { what: 'the reeve\'s business, the court and the vote', staff: { jobs: ['reeve'] }, gathers: ['court', 'election'] },
+              legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'civic', archetype: 'civic',
               place: { centre: 3, near: { square: 2 } }, founding: 5 },
-  mill:     { name: 'the Watermill', legacy: 'adaptable', w: 5, h: 4, indoor: true, kind: 'work', archetype: 'workshop', features: ['waterwheel'],
+  mill:     { name: 'the Watermill', purpose: { what: 'grinds the village\'s corn', staff: { jobs: ['miller', 'labourer'] } },
+              legacy: 'adaptable', w: 5, h: 4, indoor: true, kind: 'work', archetype: 'workshop', features: ['waterwheel'],
               place: { riverbank: true, centre: 2, maxFlood: 1, maxSlope: 0.5 }, founding: 6 },
-  fields:   { name: 'the South Fields', legacy: 'replaceable', w: 12, h: 5, indoor: false, kind: 'field', archetype: 'field', features: ['crops'],
+  fields:   { name: 'the South Fields', purpose: { what: 'grows the village\'s corn', staff: { jobs: ['farmer', 'farmhand'], seasons: [0, 1, 2] } },
+              legacy: 'replaceable', w: 12, h: 5, indoor: false, kind: 'field', archetype: 'field', features: ['crops'],
               place: { fertile: 4, flat: 3, nearWater: 1, edge: 1, away: { sacred: 1 }, maxFlood: 0.6 }, founding: 7 },
-  forge:    { name: 'the Forge', legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'work', archetype: 'workshop', features: ['chimney'],
+  forge:    { name: 'the Forge', purpose: { what: 'shoes the horses and mends the tools', staff: { jobs: ['smith'] } },
+              legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'work', archetype: 'workshop', features: ['chimney'],
               place: { centre: 2, flat: 1, away: { sacred: 1 } }, founding: 8 },
-  bakery:   { name: 'the Bakehouse', legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'work', archetype: 'workshop', features: ['chimney'],
+  bakery:   { name: 'the Bakehouse', purpose: { what: 'bakes the village\'s bread', staff: { jobs: ['baker'] }, visits: { acts: ['buy', 'steal'], perYear: 40 } },
+              legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'work', archetype: 'workshop', features: ['chimney'],
               place: { centre: 2, near: { market: 2 } }, founding: 9 },
-  weaving:  { name: 'the Weaving Shed', legacy: 'adaptable', w: 5, h: 4, indoor: true, kind: 'work', archetype: 'long',
+  weaving:  { name: 'the Weaving Shed', purpose: { what: 'where the weavers work their looms', staff: { jobs: ['weaver'] }, recruit: { job: 'weaver', from: ['labourer', 'farmhand', 'pedlar'], whileWage: { effect: 'weaverWage', min: 0.06 } } },
+              legacy: 'adaptable', w: 5, h: 4, indoor: true, kind: 'work', archetype: 'long',
               place: { centre: 1, flat: 2, near: { home: 1 } }, founding: 10 },
-  garden:   { name: 'the Physic Garden', legacy: 'replaceable', w: 5, h: 3, indoor: false, kind: 'open', archetype: 'garden', features: ['beds'],
+  garden:   { name: 'the Physic Garden', purpose: { what: 'herbs for physic, and a place for children', staff: { jobs: ['herbalist'], seasons: [0, 1, 2] }, visits: { acts: ['play', 'stroll'] } },
+              legacy: 'replaceable', w: 5, h: 3, indoor: false, kind: 'open', archetype: 'garden', features: ['beds'],
               place: { fertile: 1, centre: 3, near: { sacred: 3 } }, founding: 11 },
   holt:     { name: 'Holt Cottage', legacy: 'replaceable', w: 4, h: 3, indoor: true, home: true, kind: 'home', archetype: 'house', features: ['chimney'],
               place: { centre: 2, near: { home: 2 }, dry: 2 }, founding: 12, hue: 12 },
@@ -63,30 +85,41 @@ export const BUILDINGS = {
               place: { centre: 3, near: { hall: 2, home: 1 }, dry: 2 }, founding: 17, hue: 172 },
   cottage:  { name: 'Cottage', legacy: 'replaceable', w: 4, h: 3, indoor: true, home: true, kind: 'home', archetype: 'house', features: ['chimney'],
               place: { centre: 2, near: { home: 3 }, road: 1, dry: 2, flat: 1 } },
-  assart:   { name: 'the Intake Fields', legacy: 'replaceable', w: 10, h: 5, indoor: false, kind: 'field', archetype: 'field', features: ['crops'],
+  assart:   { name: 'the Intake Fields', purpose: { what: 'more corn from cleared ground', staff: { jobs: ['farmer', 'farmhand'], seasons: [0, 1, 2], want: 1 } },
+              legacy: 'replaceable', w: 10, h: 5, indoor: false, kind: 'field', archetype: 'field', features: ['crops'],
               place: { wooded: 4, fertile: 2, flat: 2, near: { fields: 2, home: 1 }, maxFlood: 0.6, maxSlope: 0.45 } },
-  barn:     { name: 'the Tithe Barn', legacy: 'adaptable', w: 3, h: 4, indoor: true, kind: 'work', archetype: 'long',
+  barn:     { name: 'the Tithe Barn', purpose: { what: 'stores the harvest, and is where it is threshed in winter', staff: { jobs: ['farmer', 'farmhand'], seasons: [2, 3], want: { 2: 1, 3: 99 } } },
+              legacy: 'adaptable', w: 3, h: 4, indoor: true, kind: 'work', archetype: 'long',
               place: { near: { fields: 5 }, dry: 2 } },
-  school:   { name: 'the School', legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'civic', archetype: 'civic', features: ['bell', 'chimney'],
+  school:   { name: 'the School', purpose: { what: 'teaches the children their letters', visits: { acts: ['lessons'], perYear: 10, who: 'pupils' } },
+              legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'civic', archetype: 'civic', features: ['bell', 'chimney'],
               place: { centre: 2, near: { home: 2, sacred: 1 }, away: { works: 2 } } },
-  cottonmill: { name: 'the Cotton Mill', legacy: 'adaptable', w: 6, h: 4, indoor: true, kind: 'works', archetype: 'industrial', features: ['stack'],
+  cottonmill: { name: 'the Cotton Mill', purpose: { what: 'spins cotton by water power', staff: { jobs: ['millhand'], want: 'millHandsCap' } },
+              legacy: 'adaptable', w: 6, h: 4, indoor: true, kind: 'works', archetype: 'industrial', features: ['stack'],
               place: { riverbank: true, centre: 1, away: { sacred: 2 }, maxFlood: 1, maxSlope: 0.5 } },
-  wharf:    { name: 'the Canal Wharf', legacy: 'adaptable', w: 4, h: 2, indoor: false, kind: 'open', archetype: 'wharf', features: ['crane'],
+  wharf:    { name: 'the Canal Wharf', purpose: { what: 'where boats load and unload', staff: { jobs: ['carter', 'navvy'], want: 1 }, recruit: { job: 'carter', from: ['labourer', 'farmhand', 'pedlar', 'weaver'] } },
+              legacy: 'adaptable', w: 4, h: 2, indoor: false, kind: 'open', archetype: 'wharf', features: ['crane'],
               place: { line: 'canal', centre: 3 } },
-  fulling:  { name: 'the Fulling Mill', legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'work', archetype: 'workshop', features: ['waterwheel'],
+  fulling:  { name: 'the Fulling Mill', purpose: { what: 'beats the weavers\' cloth by water power', staff: { jobs: ['fuller'], want: 1 }, recruit: { job: 'fuller', from: ['labourer', 'weaver', 'farmhand', 'pedlar'] } },
+              legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'work', archetype: 'workshop', features: ['waterwheel'],
               place: { riverbank: true, centre: 1, away: { sacred: 1 }, maxFlood: 1, maxSlope: 0.5 } },
-  chantry:  { name: 'the Chantry', legacy: 'adaptable', w: 3, h: 3, indoor: true, kind: 'civic', archetype: 'civic', features: ['bell'],
+  chantry:  { name: 'the Chantry', purpose: { what: 'a priest sings for the dead and teaches the children', visits: { acts: ['lessons'], perYear: 10, who: 'pupils' } },
+              legacy: 'adaptable', w: 3, h: 3, indoor: true, kind: 'civic', archetype: 'civic', features: ['bell'],
               place: { centre: 2, near: { sacred: 4 } } },
   // What is left of a building the valley no longer uses: low walls in the grass. Its name and size are
   // the old building's; it stands where it stood (made by the interludes, src/sim/interlude.js).
-  windmill: { name: 'the Windmill', legacy: 'adaptable', w: 3, h: 3, indoor: true, kind: 'work', archetype: 'windmill',
+  windmill: { name: 'the Windmill', purpose: { what: 'grinds corn on the hill', staff: { jobs: ['miller', 'labourer'], want: 1 }, recruit: { job: 'labourer', from: ['farmhand', 'carter', 'pedlar'] } },
+              legacy: 'adaptable', w: 3, h: 3, indoor: true, kind: 'work', archetype: 'windmill',
               place: { high: 4, edge: 1, dry: 2, away: { home: 1, sacred: 1 }, maxSlope: 0.5 } },
-  guildhall: { name: 'the Guild Hall', legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'civic', archetype: 'civic', features: ['chimney'],
+  guildhall: { name: 'the Guild Hall', purpose: { what: 'the guild\'s feasts, where quarrels are set aside', gathers: ['feast'], perYear: 3 },
+              legacy: 'adaptable', w: 4, h: 3, indoor: true, kind: 'civic', archetype: 'civic', features: ['chimney'],
               place: { centre: 3, near: { square: 2, sacred: 1 } } },
   ruin:     { name: 'the ruins', legacy: 'enduring', w: 4, h: 3, indoor: false, kind: 'open', archetype: 'ruin', place: {} },
-  tollhouse: { name: 'the Toll House', legacy: 'adaptable', w: 3, h: 3, indoor: true, kind: 'civic', archetype: 'house', features: ['chimney'],
+  tollhouse: { name: 'the Toll House', purpose: { what: 'takes the tolls on the turnpike', staff: { jobs: ['tollkeeper'], want: 1, sundays: true }, recruit: { job: 'tollkeeper', from: ['carter', 'labourer', 'pedlar'] } },
+              legacy: 'adaptable', w: 3, h: 3, indoor: true, kind: 'civic', archetype: 'house', features: ['chimney'],
               place: { line: 'turnpike', centre: 3 } },
-  station:  { name: 'the Station', legacy: 'adaptable', w: 5, h: 2, indoor: true, kind: 'civic', archetype: 'station',
+  station:  { name: 'the Station', purpose: { what: 'trains to Manchester, and those who come and go by them', staff: { jobs: ['porter'], want: 1 }, recruit: { job: 'porter', from: ['carter', 'labourer', 'millhand'] } },
+              legacy: 'adaptable', w: 5, h: 2, indoor: true, kind: 'civic', archetype: 'station',
               place: { line: 'railway', centre: 3 } },
 };
 

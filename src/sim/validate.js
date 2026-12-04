@@ -29,6 +29,7 @@ export function validateIdeas(ideas = IDEAS) {
       if (!(name in EFFECT_BASE)) errors.push(`${where}: unknown effect ${name}`);
       if (!('set' in e) && !('mul' in e)) errors.push(`${where}: effect ${name} needs set or mul`);
       if (e.while && !known.has(e.while)) errors.push(`${where}: effect ${name} depends on unknown idea ${e.while}`);
+      if (e.manned && !BUILDINGS[e.manned]) errors.push(`${where}: effect ${name} depends on unknown building ${e.manned}`);
     }
     for (const j of Object.keys(d.threatens || {})) if (!(j in JOBS)) errors.push(`${where}: threatens unknown trade ${j}`);
     if (d.sabotage && !BUILDINGS[d.sabotage.place]) errors.push(`${where}: sabotage at unknown place ${d.sabotage.place}`);
@@ -62,6 +63,18 @@ export function validateBuildings(buildings = BUILDINGS) {
   for (const [id, b] of Object.entries(buildings)) {
     if (!LEGACIES.includes(b.legacy)) errors.push(`building ${id}: legacy must be one of ${LEGACIES.join(', ')}`);
     if (!(b.w > 0 && b.h > 0)) errors.push(`building ${id}: needs a footprint`);
+    // every building that is not a home or a ruin declares what it is for (decided 3 Dec)
+    const pur = b.purpose;
+    if (!b.home && id !== 'ruin' && !pur) errors.push(`building ${id}: needs a purpose`);
+    if (pur) {
+      if (!pur.what) errors.push(`building ${id}: purpose needs a what`);
+      if (!pur.staff && !pur.visits && !pur.gathers) errors.push(`building ${id}: purpose needs staff, visits or gathers`);
+      for (const j of (pur.staff && pur.staff.jobs) || []) if (!(j in JOBS)) errors.push(`building ${id}: staffed by unknown trade ${j}`);
+      if (pur.staff && typeof pur.staff.want === 'string' && !(pur.staff.want in EFFECT_BASE)) errors.push(`building ${id}: wants hands by unknown effect ${pur.staff.want}`);
+      if (pur.recruit && (!(pur.recruit.job in JOBS) || !pur.staff || !pur.staff.jobs.includes(pur.recruit.job))) errors.push(`building ${id}: recruits a trade that does not work it`);
+      for (const j of (pur.recruit && pur.recruit.from) || []) if (!(j in JOBS)) errors.push(`building ${id}: recruits from unknown trade ${j}`);
+      if (pur.recruit && pur.recruit.whileWage && !(pur.recruit.whileWage.effect in EFFECT_BASE)) errors.push(`building ${id}: recruits while unknown effect ${pur.recruit.whileWage.effect}`);
+    }
   }
   return errors;
 }

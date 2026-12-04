@@ -15,6 +15,7 @@ import { gatherTick, lifeDay } from './people.js';
 import { conditionsDay, conditionsSpring } from './conditions.js';
 import { collectDues, foodDay, seasonStart, spendDay, upkeepDay, weatherDay } from './seasons.js';
 import { checkPair, encounters } from './social.js';
+import { staffDay, useTick, useWhoDay } from './use.js';
 import { LIVE, S, dayInSeason, pick, dayOf, dayStart, listNames, refreshLive, seasonOf } from './state.js';
 
 export function midnight(){
@@ -40,6 +41,8 @@ export function midnight(){
   civicDay();
   if(dayInSeason()===1){seasonStart();if(seasonOf()===0){conditionsSpring();restyleSeason();}}
   conditionsDay();
+  staffDay();   // posts for the day, once the day's conditions are known (src/sim/use.js)
+  useWhoDay();
   if(seasonOf()===2&&dayInSeason()===5&&!S.fair){S.fair={start:dayStart()+72,end:dayStart()+126,harvest:true};}
   weatherDay();
   eventsDay();
@@ -60,6 +63,7 @@ export function tick(){
   }
   gatherTick();
   for(const a of LIVE){a.px=a.x;a.py=a.y;step(a);}
+  useTick();
   encounters();
   if(S.tick%36===0)hooks.autosave();
 }

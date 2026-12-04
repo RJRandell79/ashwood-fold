@@ -5,7 +5,9 @@ import { BUILDINGS } from '../data/buildings.js';
 import { familyPlural } from '../sim/heraldry.js';
 import { wears } from '../sim/placement.js';
 import { FIRST_AGE } from '../data/ages.js';
-import { calYear, LIVE, P } from '../sim/state.js';
+import { calYear, LIVE, numberWord, P, S } from '../sim/state.js';
+import { inSeason, offReason, purposeOf } from '../sim/use.js';
+import { SEASONS } from '../data/world.js';
 import { placeTraceLines, traceCard } from './traces.js';
 
 const $ = id => document.getElementById(id);
@@ -22,12 +24,40 @@ export function placeLines(p) {
   if (r.why && p.def !== 'ruin') out.push(`It stands ${esc(r.why)}.`);
   if (r.over && !(r.why || '').includes(r.over)) out.push(`${esc(cap(r.over))} stood here before it${r.overYear ? `, from ${r.overYear}` : ''}.`);
   for (const c of p.carved || []) out.push(`Carved above the door: the arms of the ${esc(familyPlural(c.family))}.`);
+  out.push(...useLines(p));
   out.push(...placeTraceLines(p));
   if (p.def !== 'ruin' && wears(p)) {
     const w = p.wear || 0;
     out.push(p.decay || w >= 1 ? 'It is falling down, and no one has the money to mend it.' : w >= 0.55 ? 'It is worn, and patched where the weather has got in.' : 'It is in good repair.');
     if (p.rebuilt) out.push(`Last rebuilt in ${calYear(p.rebuilt)}.`);
   }
+  return out;
+}
+
+const VISIT = { buy: 'to buy bread', steal: null, meal: 'for a meal', social: 'for company', chapel: 'to church', gather: 'for a wedding or a burial',
+  lessons: 'to lessons', play: 'to play', fair: 'for the fair', stroll: 'on a walk' };
+const GATHER = { feast: ['feast', 'feasts'], court: ['sitting of the court', 'sittings of the court'], election: ['vote', 'votes'] };
+const who = id => { const a = S.agents[id]; return a ? `<span class="who" data-id="${a.id}">${esc(a.first)}</span>` : null; };
+const and = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0];
+/** What a building is for, who works it and who comes to it: the record of its use (src/sim/use.js). */
+export function useLines(p) {
+  const pur = purposeOf(p), u = S.use && S.use[p.id];
+  if (!pur || p.def === 'ruin') return [];
+  const out = [`<span class="purpose">${esc(cap(pur.what))}.</span>`];
+  if (!u) return out;
+  const r = u.cur && u.cur.days >= 5 ? u.cur : u.last || u.cur, when = r === u.cur ? 'This year' : 'Last year';
+  if (!r) return out;
+  if (pur.staff) {
+    const st = pur.staff;
+    if (st.seasons && !inSeason(p)) out.push(`It is worked in ${and(st.seasons.map(s => SEASONS[s].toLowerCase()))}.`);
+    else if (!u.manned && !offReason(p)) out.push(typeof st.want === 'string' ? 'It stands idle: there are no hands to be had.' : 'It stands idle: there is nobody to work it.');
+    const hands = Object.entries(r.hands).sort((a, b) => b[1] - a[1]).map(([id]) => who(id)).filter(Boolean);
+    if (hands.length) out.push(`${when} it was worked by ${and(hands.slice(0, 4))}${hands.length > 4 ? ` and ${numberWord(hands.length - 4)} more` : ''}.`);
+  }
+  const visits = Object.entries(r.v).filter(([k]) => VISIT[k]).sort((a, b) => b[1] - a[1]);
+  if (visits.length) out.push(`${when}: ${and(visits.slice(0, 3).map(([k, n], i) => `${n} ${i ? '' : n === 1 ? 'visit ' : 'visits '}${VISIT[k]}`.replace('  ', ' ')))}.`);
+  const gathers = Object.entries(r.g).filter(([k]) => GATHER[k]);
+  if (gathers.length) out.push(`${when}: ${and(gathers.map(([k, n]) => `${n === 1 ? 'one' : n} ${GATHER[k][n === 1 ? 0 : 1]}`))} here.`);
   return out;
 }
 

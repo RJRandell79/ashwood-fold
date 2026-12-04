@@ -3,6 +3,7 @@ import { EFFECT_BASE, IDEAS } from '../data/ideas.js';
 import { AGES, FIRST_AGE } from '../data/ages.js';
 import { S, techOn } from './state.js';
 import { activeConditions } from './conditions.js';
+import { manned } from './use.js';
 
 let version = 0;
 const cache = { state: null, tick: -1, version: -1, table: null };
@@ -21,7 +22,7 @@ function compute(name, who) {
   let v = ageBase && name in ageBase ? ageBase[name] : EFFECT_BASE[name];
   for (const d of working()) {
     const e = d.effects && d.effects[name];
-    if (!e || (e.while && !techOn(e.while))) continue;
+    if (!e || (e.while && !techOn(e.while)) || (e.manned && !manned(e.manned))) continue;
     if ('set' in e) v = who && e.adopterSet !== undefined && S.tech[d.id].adopters.includes(who.id) ? e.adopterSet : e.set;
     if ('mul' in e) v *= e.mul;
   }

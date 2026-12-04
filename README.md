@@ -25,7 +25,10 @@ Needs Node 22 or later (`.nvmrc` pins 22).
 npm install
 npm run build        # writes dist/ashwood-fold.html, one self-contained page
 npm test             # valley and placement, old saves (v5 included), save codes, invariants over long runs
-npm run harness      # balance report: 5 whole games of 90 years (--seeds 1,2,3 --years 60)
+npm run harness      # balance report: 5 whole games of 90 years (--seeds 1,2,3 --years 60); fails on any
+                     # invariant break or a building not used to its purpose
+node harness/use.mjs # the use audit alone: every building's every year, used, accounted for or failed
+                     # (--seeds 2,6,9 --years 150)
 npm run diversity    # whole games compared: eras, ideas set aside, population, families and buildings
                      # across the interlude, valley shape against outcome, what nudges change
                      # (--seeds 8 --policies never,random,first; --json/--from to save and re-report)
@@ -48,6 +51,7 @@ Open `dist/ashwood-fold.html` in a browser to play. Three.js r128 loads from cdn
 | `src/sim/valley.js` | The valley grown from the run's seed: terrain, river, soil, woods. Rebuilt on demand, never saved |
 | `src/sim/placement.js` | Scores plots and places every building, cottage, canal and railway |
 | `src/sim/paths.js` | Footfall: paths wear where people walk |
+| `src/sim/use.js` | What each building is for (its `purpose` in `buildings.js`): today's post for everyone in work, recruiting for places nobody works, help for old hands, the guild's feasts, and the year-by-year record of each building's use |
 | `src/sim/hooks.js` | The only way the simulation reaches the page (redraw after a nudge, autosave) |
 | `src/save/` | Save codes (`AF1:` prefix) and browser autosave |
 | `src/view/` | 3D view (`terrain.js`, `archetypes.js`, `lines.js`, `three.js`), panels, portraits and arms, the annals book |

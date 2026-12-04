@@ -145,7 +145,7 @@ export function beginInterlude() {
     age: to.id, era: 0, eraTitles: {}, ageEnding: null,
     stores: { grain: 160, flour: 30, bread: 30, missing: 0 }, pantry: {}, storm: 0, fair: null, rumours: [], gathers: [], cases: [],
     election: null, nextElection: next + (YEAR_DAYS + 2) * TPD, reeveSince: null, lastElection: null, vacant: [], spoil: 0, harvest: 0,
-    foot: {}, wornFor: {}, cool: {}, lastThief: -1, conditions: null, homeBaking: 0,
+    foot: {}, wornFor: {}, cool: {}, lastThief: -1, conditions: null, homeBaking: 0, use: {},   // a new age keeps its own record of use
     xr: { held: {}, open: [], past: [], era: 0, used: 0, crisisUsed: false, closedAt: {} },
   });
   const oldTech = S.tech;
